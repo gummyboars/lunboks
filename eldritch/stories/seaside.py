@@ -1,0 +1,62 @@
+from eldritch import events
+from .base import Story, StoryResult
+
+
+class FarmhandStory(Story):
+  def __init__(self):
+    super().__init__("Where's Pa", "There's Pa", "The Boy Who Learned Fear")
+
+  def get_trigger(self, event, owner, state):
+    if (
+      isinstance(event, events.Check)
+      and event.check_type == "horror"
+      and event.character == owner
+      and not event.success
+    ):
+      return self.advance_story(owner, False)
+    return None
+
+  def get_usable_interrupt(self, event, owner, state):
+    if isinstance(event, events.SliderInput) and event.character == owner:
+      return events.BinarySpend(
+        owner,
+        spend_type="clues",
+        quantity=5,
+        prompt="Spend 5 clues to find Pa?",
+        rich_choice="Yes",
+        rich_event=self.advance_story(owner, True),
+        poor_choice="No",
+        poor_event=events.Nothing(),
+      )
+    return None
+
+
+class SpyStory(Story):
+  def __init__(self):
+    super().__init__("Who's In Charge", "Exposed to Light", "Shadows")
+
+  def get_trigger(self, event, owner, state):
+    if (
+      isinstance(event, events.GainOrLoss)
+      and event.gains.get("clues", 0) >= 2
+      and state.turn_phase == "encounter"
+    ):
+      return self.advance_story(owner, True)
+    if isinstance(event, events.SpawnGate) and event.clues_removed >= 2:
+      return self.advance_story(owner, False)
+    return super().get_trigger(event, owner, state)
+
+
+class SpyStoryPass(StoryResult):
+  def __init__(self):
+    super().__init__("Exposed to Light")
+
+
+class SpyStoryFail(StoryResult):
+  def __init__(self):
+    super().__init__("Shadows")
+
+  def get_modifier(self, other, attribute):
+    if attribute == "abnormal_focus":
+      return -1
+    return 0

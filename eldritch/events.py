@@ -4949,6 +4949,7 @@ class SpawnGate(Event):
     self.opened = None
     self.stable = False
     self.add_doom: Optional[Event] = None
+    self.clues_removed: int = 0
 
   def resolve(self, state):
     if self.add_doom is not None:
@@ -4967,6 +4968,7 @@ class SpawnGate(Event):
       state.event_stack.append(Awaken())
       return
     state.places[self.location_name].gate = state.gates.popleft()
+    self.clues_removed = state.places[self.location_name].clues
     state.places[self.location_name].clues = 0
     self.add_doom = AddDoom()
     state.event_stack.append(self.add_doom)
