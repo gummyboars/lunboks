@@ -39,6 +39,7 @@ class Story(cards.Card, metaclass=abc.ABCMeta):
 class ResearcherStory(Story):
   def __init__(self):
     super().__init__("Breaking the Chain", "Broken Chain", "Inevitability")
+    self.max_tokens["clues"] = 5
 
   def get_trigger(self, event, owner, state):
     if (
@@ -46,12 +47,15 @@ class ResearcherStory(Story):
       and event.opened is False
       and state.places[event.location_name].sealed
     ):
-      return events.AddToken(self, "clue", owner)
-    if isinstance(event, events.AddToken) and self.tokens["clue"] >= 5:
-      return self.advance_story(owner, True)
+      return events.AddToken(self, "clues", owner)
     if isinstance(event, events.IncreaseTerror) and state.terror >= 5:
       return self.advance_story(owner, False)
     return None
+
+  def get_max_token_event(self, token_type, owner):
+    if token_type == "clues":
+      return self.advance_story(owner, True)
+    return events.Nothing()
 
 
 class ResearcherPass(StoryResult):
@@ -79,6 +83,13 @@ class ResearcherFail(StoryResult):
     if attribute == "gate_limit":
       return -1
     return 0
+
+  def get_trigger(self, event, owner, state):
+    if isinstance(event, events.KeepDrawn) and self.handle in event.kept:
+      open_gates = len([place for place in state.places.values() if getattr(place, "gate", None)])
+      if open_gates >= state.gate_limit():
+        return events.Awaken()
+    return None
 
 
 def CreateStories():
