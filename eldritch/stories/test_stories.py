@@ -1,4 +1,3 @@
-
 from eldritch.test_events import EventTest
 from eldritch.stories import base as base_stories
 from eldritch import events
