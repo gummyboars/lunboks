@@ -98,11 +98,14 @@ class SpyStoryFail(StoryResult):
 
 
 def CreateStories():
-  return [
-    FarmhandStory(),
-    FarmhandStoryPass(),
-    FarmhandStoryFail(),
-    SpyStory(),
-    SpyStoryPass(),
-    SpyStoryFail(),
-  ]
+  return {
+    c.name: c
+    for c in [
+      FarmhandStory(),
+      FarmhandStoryPass(),
+      FarmhandStoryFail(),
+      SpyStory(),
+      SpyStoryPass(),
+      SpyStoryFail(),
+    ]
+  }

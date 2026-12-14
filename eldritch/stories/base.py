@@ -82,4 +82,4 @@ class ResearcherFail(StoryResult):
 
 
 def CreateStories():
-  return [ResearcherStory(), ResearcherPass(), ResearcherFail()]
+  return {c.name: c for c in [ResearcherStory(), ResearcherPass(), ResearcherFail()]}
