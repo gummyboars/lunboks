@@ -31,6 +31,21 @@ class FarmhandStory(Story):
     return None
 
 
+class FarmhandStoryPass(StoryResult):
+  def __init__(self):
+    super().__init__("There's Pa", deck="allies", passive_bonuses={"will": 1, "lore": 1})
+
+
+class FarmhandStoryFail(StoryResult):
+  def __init__(self):
+    super().__init__("The Boy Who Learned Fear", passive_bonuses={"max_sanity": -1})
+
+  def get_trigger(self, event, owner, state):
+    if isinstance(event, events.KeepDrawn) and self.handle in event.kept:
+      return events.CapStatsAtMax(owner)
+    return None
+
+
 class SpyStory(Story):
   def __init__(self):
     super().__init__("Who's In Charge", "Exposed to Light", "Shadows")

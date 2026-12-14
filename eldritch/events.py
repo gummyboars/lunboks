@@ -4951,7 +4951,7 @@ class SpawnGate(Event):
     self.add_doom: Optional[Event] = None
     self.clues_removed: int = 0
 
-  def resolve(self, state):
+  def resolve(self, state: "GameState"):
     if self.add_doom is not None:
       assert self.add_doom.is_done()
       return
@@ -4964,7 +4964,8 @@ class SpawnGate(Event):
     self.opened = state.places[self.location_name].gate is None
     if not self.opened:
       return
-    if not state.gates:
+    n_gates_open = sum(getattr(place, "gate", None) is not None for place in state.places)
+    if (not state.gates) or n_gates_open >= state.open_gates_to_awaken:
       state.event_stack.append(Awaken())
       return
     state.places[self.location_name].gate = state.gates.popleft()

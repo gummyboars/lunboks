@@ -6,9 +6,9 @@ from eldritch import events
 
 class StoryResult(cards.Card, metaclass=abc.ABCMeta):
   @abc.abstractmethod
-  def __init__(self, name, passive_bonuses=None):
+  def __init__(self, name, deck="specials", passive_bonuses=None):
     super().__init__(
-      name, None, "specials", active_bonuses={}, passive_bonuses=passive_bonuses or {}
+      name, None, deck=deck, active_bonuses={}, passive_bonuses=passive_bonuses or {}
     )
 
   def get_trigger(self, event, owner, state):
@@ -43,7 +43,7 @@ class ResearcherStory(Story):
   def get_trigger(self, event, owner, state):
     if (
       isinstance(event, events.SpawnGate)
-      and event.opened == False
+      and event.opened is False
       and state.places[event.location_name].sealed
     ):
       return events.AddToken(self, "clue", owner)
@@ -59,10 +59,14 @@ class ResearcherPass(StoryResult):
     super().__init__("Broken Chain")
 
   def get_trigger(self, event, owner, state):
-    if isinstance(event, events.KeepDrawn) and self in event.kept:
-      choice = events.GateChoice(owner, "Choose a gate to close and seal.")
+    if isinstance(event, events.KeepDrawn) and self.handle in event.kept:
+      choose_gate = events.GateChoice(owner, "Choose a gate to close and seal.")
       return events.Sequence(
-        [choice, events.CloseGate(owner, choice.choice, force_seal=True)], character=owner
+        [
+          choose_gate,
+          events.CloseGate(owner, choose_gate, force_seal=True, can_take=False, can_seal=False),
+        ],
+        character=owner,
       )
     return None
 
@@ -72,6 +76,6 @@ class ResearcherFail(StoryResult):
     super().__init__("Inevitability")
 
   def get_modifier(self, other, attribute):
-    if attribute == None:
-      pass
+    if attribute == "gates_to_awaken":
+      return -1
     return 0

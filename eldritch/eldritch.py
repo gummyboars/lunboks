@@ -1509,6 +1509,12 @@ class GameState:
 
     return events.InitialSliders(new_characters)
 
+  @property
+  def open_gates_to_awaken(self):
+    n_characters = len(self.characters)
+    base_gates_to_awaken = {1: 8, 2: 8, 3: 7, 4: 7, 5: 6, 6: 6, 7: 5, 8: 5}[n_characters]
+    return base_gates_to_awaken + self.get_modifier(None, "gates_to_awaken")
+
 
 class EldritchGame(BaseGame):
   def __init__(self):
