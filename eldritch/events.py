@@ -4964,8 +4964,7 @@ class SpawnGate(Event):
     self.opened = state.places[self.location_name].gate is None
     if not self.opened:
       return
-    n_gates_open = sum(getattr(place, "gate", None) is not None for place in state.places)
-    if (not state.gates) or n_gates_open >= state.open_gates_to_awaken:
+    if not state.gates:
       state.event_stack.append(Awaken())
       return
     state.places[self.location_name].gate = state.gates.popleft()

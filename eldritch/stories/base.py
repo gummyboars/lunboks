@@ -76,6 +76,10 @@ class ResearcherFail(StoryResult):
     super().__init__("Inevitability")
 
   def get_modifier(self, other, attribute):
-    if attribute == "gates_to_awaken":
+    if attribute == "gate_limit":
       return -1
     return 0
+
+
+def CreateStories():
+  return [ResearcherStory(), ResearcherPass(), ResearcherFail()]

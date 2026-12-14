@@ -1,5 +1,10 @@
+import typing
+
 from eldritch import events
 from .base import Story, StoryResult
+
+if typing.TYPE_CHECKING:
+  from eldritch.eldritch import GameState
 
 
 class FarmhandStory(Story):
@@ -26,7 +31,6 @@ class FarmhandStory(Story):
         rich_choice="Yes",
         rich_event=self.advance_story(owner, True),
         poor_choice="No",
-        poor_event=events.Nothing(),
       )
     return None
 
@@ -66,6 +70,22 @@ class SpyStoryPass(StoryResult):
   def __init__(self):
     super().__init__("Exposed to Light")
 
+  def get_spend_amount(self, event, owner, state: "GameState"):
+    if not isinstance(event, events.SpendChoice) or event.is_done():
+      return None
+    if (
+      event.character != owner
+      or state.turn_phase != "upkeep"
+      or not any(isinstance(e, events.SliderInput) for e in state.event_stack)
+    ):
+      return None
+    if self.handle in event.spent_handles():
+      return False
+    return {"sanity": 1}
+
+  def get_spend_event(self, owner):
+    return events.ExhaustAsset(owner, self)
+
 
 class SpyStoryFail(StoryResult):
   def __init__(self):
@@ -75,3 +95,14 @@ class SpyStoryFail(StoryResult):
     if attribute == "abnormal_focus":
       return -1
     return 0
+
+
+def CreateStories():
+  return [
+    FarmhandStory(),
+    FarmhandStoryPass(),
+    FarmhandStoryFail(),
+    SpyStory(),
+    SpyStoryPass(),
+    SpyStoryFail(),
+  ]
