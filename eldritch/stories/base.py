@@ -58,7 +58,7 @@ class ResearcherStory(Story):
     return events.Nothing()
 
 
-class ResearcherPass(StoryResult):
+class ResearcherStoryPass(StoryResult):
   def __init__(self):
     super().__init__("Broken Chain")
 
@@ -75,7 +75,7 @@ class ResearcherPass(StoryResult):
     return None
 
 
-class ResearcherFail(StoryResult):
+class ResearcherStoryFail(StoryResult):
   def __init__(self):
     super().__init__("Inevitability")
 
@@ -93,4 +93,4 @@ class ResearcherFail(StoryResult):
 
 
 def CreateStories():
-  return {c.name: c for c in [ResearcherStory(), ResearcherPass(), ResearcherFail()]}
+  return {c.name: c for c in [ResearcherStory(), ResearcherStoryPass(), ResearcherStoryFail()]}

@@ -22,7 +22,11 @@ class FarmhandStory(Story):
     return None
 
   def get_usable_interrupt(self, event, owner, state):
-    if isinstance(event, events.SliderInput) and event.character == owner:
+    if (
+      isinstance(event, events.SliderInput)
+      and event.character == owner
+      and owner.place.name == "Train"
+    ):
       return events.BinarySpend(
         owner,
         spend_type="clues",
