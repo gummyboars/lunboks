@@ -2,7 +2,7 @@ from unittest import mock
 
 from eldritch.test_events import EventTest
 from eldritch.stories import base as base_stories, seaside as seaside_stories
-from eldritch import events
+from eldritch import abilities, events, mythos
 
 
 class TestResearcherStory(EventTest):
@@ -141,7 +141,40 @@ class TestFarmhandStory(EventTest):
 class TestSpyStory(EventTest):
   def setUp(self):
     super().setUp()
+    # self.char = characters.seaside.Spy()
+    self.char.possessions.append(abilities.seaside.AbnormalFocus())
+    self.char.possessions.append(abilities.seaside.BreakingTheLimits())
     self.story = seaside_stories.SpyStory()
-    self.state.specials.append(seaside_stories.SpyStoryPass())
-    self.state.specials.append(seaside_stories.SpyStoryFail())
+    self.story_pass = seaside_stories.SpyStoryPass()
+    self.story_fail = seaside_stories.SpyStoryFail()
+    self.state.specials.append(self.story_pass)
+    self.state.specials.append(self.story_fail)
     self.char.possessions.append(self.story)
+
+  def testNotPassOnMovementClues(self):
+    self.state.places["Roadhouse"].clues = 2
+    self.assertEqual(self.char.clues, 0)
+    self.state.turn_phase = "movement"
+    self.state.event_stack.append(events.Movement(self.char))
+    movement = self.resolve_to_choice(events.CityMovement)
+    movement.resolve(self.state, "Roadhouse")
+    movement = self.resolve_to_choice(events.CityMovement)
+    movement.resolve(self.state, "done")
+    self.resolve_until_done()
+    self.assertEqual(self.char.clues, 2)
+    self.assertIn(self.story, self.char.possessions)
+
+  def testPass(self):
+    pass
+
+  def testFail(self):
+    self.assertEqual(self.char.bonus("abnormal_focus", self.state), 5)
+    self.state.turn_phase = "mythos"
+    self.state.places["Isle"].clues = 2
+    self.state.mythos.append(mythos.base.Mythos2())
+    self.state.event_stack.append(events.Mythos(None, first_turn=False))
+    self.resolve_until_done()
+    self.assertNotIn(self.story, self.char.possessions)
+    self.assertIn(self.story_fail, self.char.possessions)
+    self.assertEqual(self.state.places["Isle"].clues, 0)
+    self.assertEqual(self.char.bonus("abnormal_focus", self.state), 4)

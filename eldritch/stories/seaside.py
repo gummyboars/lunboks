@@ -1,6 +1,7 @@
 import typing
+from typing import Optional
 
-from eldritch import events
+from eldritch import events, values
 from .base import Story, StoryResult
 
 if typing.TYPE_CHECKING:
@@ -59,11 +60,12 @@ class SpyStory(Story):
     super().__init__("Who's In Charge", "Exposed to Light", "Shadows")
 
   def get_trigger(self, event, owner, state):
-    if (
-      isinstance(event, events.GainOrLoss)
-      and event.gains.get("clues", 0) >= 2
-      and state.turn_phase == "encounter"
-    ):
+    if isinstance(event, events.GainOrLoss) and state.turn_phase == "encounter":
+      clues = event.gains.get("clues", 0) >= 2
+      if isinstance(clues, values.Calculation):
+        clues = clues.value(state)
+      elif not isinstance(clues, int):
+        raise ValueError("Something went wrong with the clues type")
       return self.advance_story(owner, True)
     if isinstance(event, events.SpawnGate) and event.clues_removed >= 2:
       return self.advance_story(owner, False)
@@ -95,8 +97,8 @@ class SpyStoryFail(StoryResult):
   def __init__(self):
     super().__init__("Shadows")
 
-  def get_modifier(self, other, attribute):
-    if attribute == "abnormal_focus":
+  def get_bonus(self, check_type, attributes, owner, state: Optional["GameState"]):
+    if check_type == "abnormal_focus":
       return -1
     return 0
 
