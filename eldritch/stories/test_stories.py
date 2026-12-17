@@ -165,7 +165,42 @@ class TestSpyStory(EventTest):
     self.assertIn(self.story, self.char.possessions)
 
   def testPass(self):
-    pass
+    starting_sanity = self.char.sanity
+    # Normal Upkeep
+    self.state.turn_phase = "upkeep"
+    self.state.event_stack.append(events.Upkeep(self.char))
+    usable = self.resolve_to_usable(0, "Breaking the Limits")
+    self.state.event_stack.append(self.state.usables[0]["Breaking the Limits"])
+    choice = self.resolve_to_choice(events.MultipleChoice)
+    self.assertFalse(self.state.spendables)
+    choice.resolve(self.state, "No")
+    choice = self.resolve_to_choice(events.SliderInput)
+    choice.resolve(self.state, "done", None)
+    self.resolve_until_done()
+    self.assertEqual(self.char.sanity, starting_sanity)
+
+    # Pass the story
+    self.state.turn_phase = "encounter"
+    self.state.event_stack.append(events.Gain(self.char, {"clues": 2}, source=None))
+    self.resolve_until_done()
+    self.assertNotIn(self.story, self.char.possessions)
+    self.assertIn(self.story_pass, self.char.possessions)
+
+    # Improved Upkeep
+    self.state.turn_phase = "upkeep"
+    self.state.event_stack.append(events.Upkeep(self.char))
+    usable = self.resolve_to_usable(0, "Breaking the Limits")
+    self.state.event_stack.append(self.state.usables[0]["Breaking the Limits"])
+    choice = self.resolve_to_choice(events.MultipleChoice)
+    self.assertEqual(self.state.spendables[0].keys(), {self.story_pass.handle})
+    self.toggle_spend(0, self.story_pass.handle, choice)
+    choice.resolve(self.state, "Yes")
+    choice = self.resolve_to_choice(events.SliderInput)
+    choice.resolve(self.state, "done", None)
+    self.resolve_until_done()
+    self.assertEqual(self.char.sanity, starting_sanity)
+
+    self.assertEqual(self.char.sanity, starting_sanity)
 
   def testFail(self):
     self.assertEqual(self.char.bonus("abnormal_focus", self.state), 5)

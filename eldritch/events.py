@@ -4996,7 +4996,7 @@ class SpawnGate(Event):
 
 class AddToken(Event):
   def __init__(self, asset, token_type, character=None, n_tokens=1):
-    assert token_type in asset.tokens
+    assert token_type in asset.tokens, f"{token_type} not in {asset}'s tokens"
     self.asset = asset
     self.token_type = token_type
     self.character = character
