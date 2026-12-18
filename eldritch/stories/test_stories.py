@@ -169,7 +169,7 @@ class TestSpyStory(EventTest):
     # Normal Upkeep
     self.state.turn_phase = "upkeep"
     self.state.event_stack.append(events.Upkeep(self.char))
-    usable = self.resolve_to_usable(0, "Breaking the Limits")
+    self.resolve_to_usable(0, "Breaking the Limits")
     self.state.event_stack.append(self.state.usables[0]["Breaking the Limits"])
     choice = self.resolve_to_choice(events.MultipleChoice)
     self.assertFalse(self.state.spendables)
