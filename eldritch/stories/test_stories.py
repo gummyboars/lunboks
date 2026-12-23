@@ -2,7 +2,8 @@ from unittest import mock
 
 from eldritch.test_events import EventTest
 from eldritch.stories import base as base_stories, seaside as seaside_stories
-from eldritch import abilities, events, mythos
+from eldritch import abilities, characters, events, location_specials, mythos
+from eldritch.encounters.location import base as encounters
 
 
 class TestResearcherStory(EventTest):
@@ -33,7 +34,7 @@ class TestResearcherStory(EventTest):
     self.state.event_stack.append(events.OpenGate("Square"))
     self.resolve_until_done()
     self.assertNotIn(self.story, self.char.possessions)
-    self.assertTrue(any(pos.name == "Broken Chain" for pos in self.char.possessions))
+    self.assertIn("Broken Chain", [pos.name for pos in self.char.possessions])
 
   def testGateBlockedAndPassOneGate(self):
     self.story.tokens["clues"] = 4
@@ -44,6 +45,25 @@ class TestResearcherStory(EventTest):
     self.resolve_until_done()
     self.assertNotIn(self.story, self.char.possessions)
     self.assertTrue(any(pos.name == "Broken Chain" for pos in self.char.possessions))
+    self.assertIsNone(self.state.places["Woods"].gate)
+
+  def testGateNotOpenedMonsterSurge(self):
+    self.assertEqual(self.story.tokens["clues"], 0)
+    self.state.places["Woods"].gate = self.state.gates.popleft()
+    self.state.event_stack.append(events.OpenGate("Woods"))
+    self.resolve_until_done()
+    self.assertEqual(self.story.tokens["clues"], 0)
+
+  def testGateNotOpenedScientist(self):
+    self.assertEqual(self.story.tokens["clues"], 0)
+    scientist = characters.base.Scientist()
+    scientist.possessions.append(abilities.base.FluxStabilizer())
+    scientist.place = self.state.places["Woods"]
+    self.state.characters.append(scientist)
+    self.assertFalse(self.state.places["Woods"].is_unstable(self.state))
+    self.state.event_stack.append(events.OpenGate("Woods"))
+    self.resolve_until_done()
+    self.assertEqual(self.story.tokens["clues"], 0)
     self.assertIsNone(self.state.places["Woods"].gate)
 
   def testGateBlockedAndPassTwoGate(self):
@@ -86,7 +106,8 @@ class TestFarmhandStory(EventTest):
   def setUp(self):
     super().setUp()
     self.story = seaside_stories.FarmhandStory()
-    self.state.specials.append(seaside_stories.FarmhandStoryPass())
+    self.story_pass = seaside_stories.FarmhandStoryPass()
+    self.state.specials.append(self.story_pass)
     self.state.specials.append(seaside_stories.FarmhandStoryFail())
     self.char.possessions.append(self.story)
 
@@ -109,7 +130,25 @@ class TestFarmhandStory(EventTest):
     self.resolve_to_choice(events.SliderInput)
     self.assertEqual(self.char.clues, 0)
     self.assertNotIn(self.story, self.char.possessions)
-    self.assertIn("There's Pa", [c.name for c in self.char.possessions])
+    self.assertIn(self.story_pass, self.char.possessions)
+    self.assertEqual(self.char.lore(self.state, check=True), self.char.base_lore() + 1)
+    self.assertEqual(self.char.will(self.state, check=True), self.char.base_will() + 1)
+
+  def testDiscardPa(self):
+    self.char.possessions.remove(self.story)
+    self.state.specials.remove(self.story_pass)
+    self.char.possessions.append(self.story_pass)
+    self.char.place = self.state.places["Downtown"]
+    self.state.rumor = mythos.base.Mythos63()
+    self.state.event_stack.append(events.EncounterPhase(self.char))
+    choice = self.resolve_to_choice(events.MultipleChoice)
+    choice.resolve(self.state, "Yes")
+    discard_choice = self.resolve_to_choice(events.ItemCountChoice)
+    self.choose_items(discard_choice, ["There's Pa"])
+    self.resolve_until_done()
+    self.assertNotIn(self.story_pass, self.char.possessions)
+    self.assertNotIn(self.story_pass, self.state.allies)
+    self.assertNotIn(self.story_pass, self.state.specials)
 
   def testFarmhandFailNotMaxSanity(self):
     self.char.sanity = 3
@@ -150,6 +189,8 @@ class TestSpyStory(EventTest):
     self.state.specials.append(self.story_pass)
     self.state.specials.append(self.story_fail)
     self.char.possessions.append(self.story)
+    self.gate = self.state.gates.pop()
+    self.char.trophies.append(self.gate)
 
   def testNotPassOnMovementClues(self):
     self.state.places["Roadhouse"].clues = 2
@@ -163,6 +204,22 @@ class TestSpyStory(EventTest):
     self.resolve_until_done()
     self.assertEqual(self.char.clues, 2)
     self.assertIn(self.story, self.char.possessions)
+
+  def testNotPassOnLocationEncounter(self):
+    self.char.place = self.state.places["Science"]
+    self.char.clues = 0
+    self.state.turn_phase = "encounter"
+    specials = location_specials.CreateFixedEncounters()
+    for location_name, fixed_encounters in specials.items():
+      self.state.places[location_name].fixed_encounters.extend(fixed_encounters)
+    self.state.event_stack.append(events.EncounterPhase(self.char))
+    choice = self.resolve_to_choice(events.MultipleChoice)
+    self.toggle_spend(0, self.gate.handle, choice)
+    choice.resolve(self.state, "Gain 2 clues")
+    self.resolve_until_done()
+    self.assertIn(self.story, self.char.possessions)
+    self.assertNotIn(self.story_pass, self.char.possessions)
+    self.assertEqual(self.char.clues, 2)
 
   def testPass(self):
     starting_sanity = self.char.sanity
@@ -180,9 +237,16 @@ class TestSpyStory(EventTest):
     self.assertEqual(self.char.sanity, starting_sanity)
 
     # Pass the story
+    self.char.fight_will_slider = 1
+    self.char.place = self.state.places["Roadhouse"]
+    self.assertEqual(self.char.will(self.state), 3)
+    self.state.encounter_cards = {
+      "Easttown": [encounters.EncounterCard("DummyEasttown", {"Roadhouse": encounters.Roadhouse6})]
+    }
     self.state.turn_phase = "encounter"
-    self.state.event_stack.append(events.Gain(self.char, {"clues": 2}, source=None))
-    self.resolve_until_done()
+    self.state.event_stack.append(events.EncounterPhase(self.char))
+    with mock.patch.object(events.random, "randint", new=mock.MagicMock(return_value=5)):
+      self.resolve_until_done()
     self.assertNotIn(self.story, self.char.possessions)
     self.assertIn(self.story_pass, self.char.possessions)
 

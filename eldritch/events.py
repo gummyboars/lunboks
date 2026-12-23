@@ -5057,7 +5057,7 @@ class AddTokenMap(Sequence):
 
   def resolve(self, state):
     if isinstance(self.token_map, values.Value):
-      self.token_map = {k: v for m in self.token_map.value(state).values() for k, v in m.items()}
+      self.token_map = {k: sum(m.values()) for k, m in self.token_map.value(state).items()}
 
     if len(self.events) == 1 and isinstance(self.events[0], Nothing):
       self.events = [

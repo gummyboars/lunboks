@@ -4,7 +4,7 @@ from eldritch.stories import base
 from eldritch.stories import seaside
 
 
-def CreateCharacters(expansions):
+def CreateStories(expansions):
   chars = base.CreateStories()
   if "seaside" in expansions:
     chars.update(seaside.CreateStories())
