@@ -240,10 +240,12 @@ class TestSpyStory(EventTest):
     self.char.fight_will_slider = 1
     self.char.place = self.state.places["Roadhouse"]
     self.assertEqual(self.char.will(self.state), 3)
-    self.state.encounter_cards = {
-      "Easttown": [encounters.EncounterCard("DummyEasttown", {"Roadhouse": encounters.Roadhouse6})]
-    }
+    encounter_cards = [
+      encounters.EncounterCard("DummyEasttown", {"Roadhouse": encounters.Roadhouse6})
+    ]
+    self.char.place.neighborhood.encounters = encounter_cards
     self.state.turn_phase = "encounter"
+    self.assertEqual(self.char.place.name, "Roadhouse")
     self.state.event_stack.append(events.EncounterPhase(self.char))
     with mock.patch.object(events.random, "randint", new=mock.MagicMock(return_value=5)):
       self.resolve_until_done()
