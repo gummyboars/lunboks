@@ -4949,8 +4949,9 @@ class SpawnGate(Event):
     self.opened = None
     self.stable = False
     self.add_doom: Optional[Event] = None
+    self.clues_removed: int = 0
 
-  def resolve(self, state):
+  def resolve(self, state: "GameState"):
     if self.add_doom is not None:
       assert self.add_doom.is_done()
       return
@@ -4967,6 +4968,7 @@ class SpawnGate(Event):
       state.event_stack.append(Awaken())
       return
     state.places[self.location_name].gate = state.gates.popleft()
+    self.clues_removed = state.places[self.location_name].clues
     state.places[self.location_name].clues = 0
     self.add_doom = AddDoom()
     state.event_stack.append(self.add_doom)
@@ -4994,7 +4996,7 @@ class SpawnGate(Event):
 
 class AddToken(Event):
   def __init__(self, asset, token_type, character=None, n_tokens=1):
-    assert token_type in asset.tokens
+    assert token_type in asset.tokens, f"{token_type} not in {asset}'s tokens"
     self.asset = asset
     self.token_type = token_type
     self.character = character
@@ -5055,7 +5057,7 @@ class AddTokenMap(Sequence):
 
   def resolve(self, state):
     if isinstance(self.token_map, values.Value):
-      self.token_map = {k: v for m in self.token_map.value(state).values() for k, v in m.items()}
+      self.token_map = {k: sum(m.values()) for k, m in self.token_map.value(state).items()}
 
     if len(self.events) == 1 and isinstance(self.events[0], Nothing):
       self.events = [

@@ -60,6 +60,7 @@ ignore = [
   "FIX004",  # line-contains-hack
   "COM812",  # missing-trailing-comma
   "S101",  # assert
+  "S105", # hardcoded password
   "S311",  # suspicious-non-cryptographic-number-usage
   "FLY002",  # static-join-to-f-string  TODO: turn on again
   "TRY003",  # raise-vanilla-args
