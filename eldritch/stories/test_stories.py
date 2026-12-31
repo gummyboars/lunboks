@@ -117,6 +117,7 @@ class TestFarmhandStory(EventTest):
     self.char.place = self.state.places["Woods"]
     self.state.event_stack.append(events.Upkeep(self.char))
     choice = self.resolve_to_choice(events.SliderInput)
+    self.assertFalse(self.state.usables)
     choice.resolve(self.state, "done", None)
     self.resolve_until_done()
     # In the right place and can spend
